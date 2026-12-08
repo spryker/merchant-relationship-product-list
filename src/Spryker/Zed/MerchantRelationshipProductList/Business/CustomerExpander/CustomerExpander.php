@@ -7,9 +7,9 @@
 
 namespace Spryker\Zed\MerchantRelationshipProductList\Business\CustomerExpander;
 
+use Generated\Shared\Transfer\CompanyBusinessUnitTransfer;
 use Generated\Shared\Transfer\CustomerProductListCollectionTransfer;
 use Generated\Shared\Transfer\CustomerTransfer;
-use Generated\Shared\Transfer\ProductListCollectionTransfer;
 use Spryker\Zed\MerchantRelationshipProductList\Business\ProductList\ProductListReaderInterface;
 
 class CustomerExpander implements CustomerExpanderInterface
@@ -32,37 +32,57 @@ class CustomerExpander implements CustomerExpanderInterface
 
     public function expandCustomerTransferWithProductListIds(CustomerTransfer $customerTransfer): CustomerTransfer
     {
-        $companyUserTransfer = $customerTransfer->getCompanyUserTransfer();
+        $companyBusinessUnitTransfer = $this->findCompanyBusinessUnit($customerTransfer);
 
-        if (
-            $companyUserTransfer
-            && $customerTransfer->getCompanyUserTransfer()->getCompanyBusinessUnit() !== null
-            && $customerTransfer->getCompanyUserTransfer()->getCompanyBusinessUnit()->getIdCompanyBusinessUnit()
-        ) {
-            $customerTransfer->setCustomerProductListCollection(new CustomerProductListCollectionTransfer());
-
-            $productListCollectionTransfer = $this->productListReader->getProductListCollectionByIdCompanyBusinessUnit(
-                $customerTransfer->getCompanyUserTransfer()->getCompanyBusinessUnit(),
-            );
-
-            $this->addProductListsToCustomerTransfer($customerTransfer, $productListCollectionTransfer);
+        if ($companyBusinessUnitTransfer === null) {
+            return $customerTransfer;
         }
 
-        return $customerTransfer;
+        return $customerTransfer->setCustomerProductListCollection(
+            $this->addProductListIds($companyBusinessUnitTransfer, new CustomerProductListCollectionTransfer()),
+        );
     }
 
-    protected function addProductListsToCustomerTransfer(
+    public function expandCustomerProductListCollection(
         CustomerTransfer $customerTransfer,
-        ProductListCollectionTransfer $productListCollectionTransfer
-    ): void {
+        CustomerProductListCollectionTransfer $customerProductListCollectionTransfer
+    ): CustomerProductListCollectionTransfer {
+        $companyBusinessUnitTransfer = $this->findCompanyBusinessUnit($customerTransfer);
+
+        if ($companyBusinessUnitTransfer === null) {
+            return $customerProductListCollectionTransfer;
+        }
+
+        return $this->addProductListIds($companyBusinessUnitTransfer, $customerProductListCollectionTransfer);
+    }
+
+    protected function findCompanyBusinessUnit(CustomerTransfer $customerTransfer): ?CompanyBusinessUnitTransfer
+    {
+        $companyBusinessUnitTransfer = $customerTransfer->getCompanyUserTransfer()?->getCompanyBusinessUnit();
+
+        if ($companyBusinessUnitTransfer === null || !$companyBusinessUnitTransfer->getIdCompanyBusinessUnit()) {
+            return null;
+        }
+
+        return $companyBusinessUnitTransfer;
+    }
+
+    protected function addProductListIds(
+        CompanyBusinessUnitTransfer $companyBusinessUnitTransfer,
+        CustomerProductListCollectionTransfer $customerProductListCollectionTransfer
+    ): CustomerProductListCollectionTransfer {
+        $productListCollectionTransfer = $this->productListReader->getProductListCollectionByIdCompanyBusinessUnit($companyBusinessUnitTransfer);
+
         foreach ($productListCollectionTransfer->getProductLists() as $productListTransfer) {
             if ($productListTransfer->getType() === static::TYPE_WHITELIST) {
-                $customerTransfer->getCustomerProductListCollection()->addWhitelistId($productListTransfer->getIdProductList());
+                $customerProductListCollectionTransfer->addWhitelistId($productListTransfer->getIdProductList());
 
                 continue;
             }
 
-            $customerTransfer->getCustomerProductListCollection()->addBlacklistId($productListTransfer->getIdProductList());
+            $customerProductListCollectionTransfer->addBlacklistId($productListTransfer->getIdProductList());
         }
+
+        return $customerProductListCollectionTransfer;
     }
 }

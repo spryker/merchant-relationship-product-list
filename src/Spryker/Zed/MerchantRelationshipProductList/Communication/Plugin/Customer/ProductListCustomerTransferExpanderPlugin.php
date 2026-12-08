@@ -12,6 +12,8 @@ use Spryker\Zed\Customer\Dependency\Plugin\CustomerTransferExpanderPluginInterfa
 use Spryker\Zed\Kernel\Communication\AbstractPlugin;
 
 /**
+ * @deprecated Use {@link \Spryker\Zed\ProductList\Communication\Plugin\Customer\ProductListCollectionCustomerTransferExpanderPlugin} together with {@link \Spryker\Zed\MerchantRelationshipProductList\Communication\Plugin\ProductList\MerchantRelationshipCustomerProductListCollectionExpanderPlugin} instead.
+ *
  * @method \Spryker\Zed\MerchantRelationshipProductList\Business\MerchantRelationshipProductListFacadeInterface getFacade()
  * @method \Spryker\Zed\MerchantRelationshipProductList\MerchantRelationshipProductListConfig getConfig()
  */
